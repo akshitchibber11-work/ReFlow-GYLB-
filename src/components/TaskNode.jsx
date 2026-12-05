@@ -11,7 +11,8 @@ export default function TaskNode({
   onToggleComplete,
   onUpdateNode,
   onDeleteNode,
-  onPortClick,
+  onStartWireDrag,
+  onFinishWireDrag,
 }) {
   const [isEditing, setIsEditing] = useState(false);
 
@@ -26,15 +27,14 @@ export default function TaskNode({
         e.stopPropagation();
         onSelect(node.id);
       }}
+      onMouseUp={() => {
+        onFinishWireDrag(node.id);
+      }}
       className={`absolute w-64 rounded-xl select-none transition-shadow ${
         node.completed ? 'opacity-85' : ''
-      } ${
-        isSelected
-          ? 'ring-4 ring-[#111111]/30 z-20'
-          : 'z-10'
-      }`}
+      } ${isSelected ? 'ring-4 ring-[#111111]/30 z-20' : 'z-10'}`}
     >
-      {/* Folder Tab Top Accent (Matches Reference UI) */}
+      {/* Folder Tab Top Accent (Drag Handle) */}
       <div
         style={{ backgroundColor: node.color || '#C8F560' }}
         onMouseDown={(e) => onStartDrag(e, node.id)}
@@ -51,37 +51,44 @@ export default function TaskNode({
         {/* Input Port (Left Side) */}
         <button
           type="button"
-          title="Connect incoming wire here"
-          onClick={(e) => {
+          title="Drag or drop wire here"
+          onMouseDown={(e) => {
             e.stopPropagation();
-            onPortClick(node.id, 'in');
+            onStartWireDrag(e, node.id);
           }}
-          className="w-4 h-4 rounded-full bg-white border-[2.5px] border-[#111111] hover:scale-125 hover:bg-[#FFD43B] transition-transform absolute -left-2.5 top-1/2 -translate-y-1/2 cursor-crosshair z-30"
+          onMouseUp={() => onFinishWireDrag(node.id)}
+          className="w-5 h-5 rounded-full bg-white border-[2.5px] border-[#111111] hover:scale-125 hover:bg-[#FFD43B] transition-transform absolute -left-2.5 top-1/2 -translate-y-1/2 cursor-crosshair z-30"
         />
 
         {/* Output Port (Right Side) */}
         <button
           type="button"
-          title="Drag or click to connect to next node"
-          onClick={(e) => {
+          title="Drag wire to connect to another node"
+          onMouseDown={(e) => {
             e.stopPropagation();
-            onPortClick(node.id, 'out');
+            onStartWireDrag(e, node.id);
           }}
-          className={`w-4 h-4 rounded-full border-[2.5px] border-[#111111] hover:scale-125 transition-transform absolute -right-2.5 top-1/2 -translate-y-1/2 cursor-crosshair z-30 ${
-            isConnectingFrom ? 'bg-[#FF6B4A] scale-125 animate-pulse' : 'bg-[#111111]'
+          onMouseUp={() => onFinishWireDrag(node.id)}
+          className={`w-5 h-5 rounded-full border-[2.5px] border-[#111111] hover:scale-125 transition-transform absolute -right-2.5 top-1/2 -translate-y-1/2 cursor-crosshair z-30 ${
+            isConnectingFrom
+              ? 'bg-[#FF6B4A] scale-125 animate-pulse'
+              : 'bg-[#111111]'
           }`}
         />
 
-        {/* Top Row: Checkbox + Title + Delete */}
+        {/* Top Row: Checkbox + Title */}
         <div className="flex items-start gap-2.5">
           <button
             type="button"
+            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onToggleComplete(node.id);
             }}
             className={`w-6 h-6 mt-0.5 rounded-md border-[2.5px] border-[#111111] flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
-              node.completed ? 'bg-[#111111] text-[#C8F560]' : 'bg-white hover:bg-[#F4F1EA]'
+              node.completed
+                ? 'bg-[#111111] text-[#C8F560]'
+                : 'bg-white hover:bg-[#F4F1EA]'
             }`}
           >
             {node.completed && <Check className="w-4 h-4 stroke-[3]" />}
@@ -93,7 +100,10 @@ export default function TaskNode({
                 autoFocus
                 type="text"
                 value={node.title}
-                onChange={(e) => onUpdateNode(node.id, { title: e.target.value })}
+                onMouseDown={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  onUpdateNode(node.id, { title: e.target.value })
+                }
                 onBlur={() => setIsEditing(false)}
                 onKeyDown={(e) => e.key === 'Enter' && setIsEditing(false)}
                 className="w-full font-bold text-sm bg-white/80 border border-[#111111] rounded px-1.5 py-0.5 focus:outline-none"
@@ -112,6 +122,7 @@ export default function TaskNode({
             <textarea
               rows={2}
               value={node.note || ''}
+              onMouseDown={(e) => e.stopPropagation()}
               onChange={(e) => onUpdateNode(node.id, { note: e.target.value })}
               placeholder="Add quick details..."
               className="w-full mt-1.5 text-xs bg-white/45 placeholder:text-[#111111]/50 rounded-md px-2 py-1 border border-[#111111]/20 focus:border-[#111111] focus:bg-white/80 focus:outline-none resize-none"
@@ -127,6 +138,7 @@ export default function TaskNode({
                 key={c.id}
                 type="button"
                 title={c.label}
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   onUpdateNode(node.id, { color: c.hex });
@@ -142,18 +154,19 @@ export default function TaskNode({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              title="Connect to another node"
-              onClick={(e) => {
+              title="Drag to connect to another node"
+              onMouseDown={(e) => {
                 e.stopPropagation();
-                onPortClick(node.id, 'out');
+                onStartWireDrag(e, node.id);
               }}
-              className="p-1 rounded hover:bg-black/10 text-[#111111] cursor-pointer"
+              className="p-1 rounded hover:bg-black/10 text-[#111111] cursor-crosshair"
             >
               <Link2 className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               title="Delete node"
+              onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 onDeleteNode(node.id);

@@ -1,7 +1,14 @@
 import React, { useRef, useEffect } from 'react';
-import { X, Download, CheckCircle2, Sparkles } from 'lucide-react';
+import { X, Download, Sparkles } from 'lucide-react';
 
-export default function ShareModal({ isOpen, onClose, boardTitle, nodes }) {
+export default function ShareModal({
+  isOpen,
+  onClose,
+  boardTitle,
+  nodes,
+  focusedSeconds = 0,
+  timerName = '',
+}) {
   const canvasRef = useRef(null);
 
   const totalCount = nodes.length;
@@ -10,12 +17,19 @@ export default function ShareModal({ isOpen, onClose, boardTitle, nodes }) {
   const percent =
     totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
 
+  const hasTimerActivity = focusedSeconds > 0;
+  const minsFocused = Math.floor(focusedSeconds / 60);
+  const secsFocused = focusedSeconds % 60;
+  const formattedFocus =
+    minsFocused > 0
+      ? `${minsFocused}m ${secsFocused}s`
+      : `${secsFocused}s`;
+
   useEffect(() => {
     if (!isOpen || !canvasRef.current) return;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
 
-    // Card Dimensions (1080x1350 Instagram Portrait Ratio scaled 0.5x for preview)
     const W = 540;
     const H = 675;
     canvas.width = W;
@@ -25,7 +39,7 @@ export default function ShareModal({ isOpen, onClose, boardTitle, nodes }) {
     ctx.fillStyle = '#FFF3B0';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle Math Grid Lines
+    // Math Grid Lines
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 1.5;
     for (let x = 0; x < W; x += 27) {
@@ -52,59 +66,97 @@ export default function ShareModal({ isOpen, onClose, boardTitle, nodes }) {
 
     // Header Badge
     ctx.fillStyle = '#C8F560';
-    ctx.fillRect(60, 60, 155, 34);
-    ctx.strokeRect(60, 60, 155, 34);
+    ctx.fillRect(60, 58, 155, 34);
+    ctx.strokeRect(60, 58, 155, 34);
     ctx.fillStyle = '#111111';
     ctx.font = 'bold 16px "Space Grotesk", sans-serif';
-    ctx.fillText('reflow.gylb', 76, 83);
+    ctx.fillText('reflow.gylb', 76, 81);
 
     // Date Stamp
     ctx.font = 'bold 13px "JetBrains Mono", monospace';
     ctx.fillStyle = '#555555';
-    ctx.fillText(new Date().toLocaleDateString().toUpperCase(), 360, 83);
+    ctx.fillText(new Date().toLocaleDateString().toUpperCase(), 360, 81);
 
     // Sprint Title
     ctx.fillStyle = '#111111';
-    ctx.font = 'bold 28px "Space Grotesk", sans-serif';
-    ctx.fillText((boardTitle || "Today's Sprint").slice(0, 26), 60, 142);
+    ctx.font = 'bold 26px "Space Grotesk", sans-serif';
+    ctx.fillText((boardTitle || "Today's Sprint").slice(0, 26), 60, 134);
 
     // Big Completion Stat Box
     ctx.fillStyle = '#111111';
-    ctx.fillRect(64, 168, W - 120, 96);
+    ctx.fillRect(64, 156, W - 120, 86);
     ctx.fillStyle = '#C8F560';
-    ctx.fillRect(60, 164, W - 120, 96);
-    ctx.strokeRect(60, 164, W - 120, 96);
+    ctx.fillRect(60, 152, W - 120, 86);
+    ctx.strokeRect(60, 152, W - 120, 86);
 
     ctx.fillStyle = '#111111';
-    ctx.font = 'bold 42px "JetBrains Mono", monospace';
-    ctx.fillText(`${percent}% CLEARED`, 80, 224);
+    ctx.font = 'bold 38px "JetBrains Mono", monospace';
+    ctx.fillText(`${percent}% CLEARED`, 80, 204);
 
-    ctx.font = 'bold 15px "Space Grotesk", sans-serif';
-    ctx.fillText(`${completedCount} of ${totalCount} Nodes Done`, 82, 248);
+    ctx.font = 'bold 14px "Space Grotesk", sans-serif';
+    ctx.fillText(`${completedCount} of ${totalCount} Nodes Done`, 82, 226);
 
-    // Top Completed Nodes List
-    ctx.font = 'bold 14px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#111111';
-    ctx.fillText('COMPLETED BLOCKS:', 60, 300);
+    let listStartY = 278;
 
-    const previewList = (completedNodes.length > 0 ? completedNodes : nodes).slice(0, 5);
-    previewList.forEach((item, idx) => {
-      const boxY = 316 + idx * 52;
-      ctx.fillStyle = item.completed ? '#D8F3DC' : '#F4F1EA';
-      ctx.fillRect(60, boxY, W - 120, 40);
-      ctx.strokeRect(60, boxY, W - 120, 40);
+    // Optional TIME CONCENTRATED Section (Shown when user has used the timer)
+    if (hasTimerActivity) {
+      ctx.fillStyle = '#111111';
+      ctx.fillRect(64, 256, W - 120, 62);
+      ctx.fillStyle = '#FFD43B';
+      ctx.fillRect(60, 252, W - 120, 62);
+      ctx.strokeRect(60, 252, W - 120, 62);
 
       ctx.fillStyle = '#111111';
-      ctx.font = 'bold 15px "Space Grotesk", sans-serif';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      ctx.fillText(
+        `TIME CONCENTRATED • ${(timerName || 'FOCUS SPRINT').toUpperCase().slice(0, 20)}`,
+        76,
+        274
+      );
+      ctx.font = 'bold 22px "JetBrains Mono", monospace';
+      ctx.fillText(formattedFocus, 76, 302);
+
+      listStartY = 346;
+    }
+
+    // Completed Nodes List
+    ctx.font = 'bold 13px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#111111';
+    ctx.fillText('COMPLETED BLOCKS:', 60, listStartY);
+
+    const maxItems = hasTimerActivity ? 4 : 5;
+    const previewList = (
+      completedNodes.length > 0 ? completedNodes : nodes
+    ).slice(0, maxItems);
+
+    previewList.forEach((item, idx) => {
+      const boxY = listStartY + 14 + idx * 48;
+      ctx.fillStyle = item.completed ? '#D8F3DC' : '#F4F1EA';
+      ctx.fillRect(60, boxY, W - 120, 38);
+      ctx.strokeRect(60, boxY, W - 120, 38);
+
+      ctx.fillStyle = '#111111';
+      ctx.font = 'bold 14px "Space Grotesk", sans-serif';
       const prefix = item.completed ? '[✓] ' : '[ ] ';
-      ctx.fillText((prefix + item.title).slice(0, 36), 74, boxY + 25);
+      ctx.fillText((prefix + item.title).slice(0, 36), 74, boxY + 24);
     });
 
-    // Footer Mission Watermark
+    // Footer Watermark
     ctx.fillStyle = '#111111';
     ctx.font = 'bold 13px "JetBrains Mono", monospace';
-    ctx.fillText('GET YOUR LIFE BACK • REFLOW.GYLB', 60, H - 58);
-  }, [isOpen, boardTitle, nodes, completedCount, totalCount, percent, completedNodes]);
+    ctx.fillText('GET YOUR LIFE BACK • REFLOW.GYLB', 60, H - 56);
+  }, [
+    isOpen,
+    boardTitle,
+    nodes,
+    completedCount,
+    totalCount,
+    percent,
+    completedNodes,
+    hasTimerActivity,
+    formattedFocus,
+    timerName,
+  ]);
 
   if (!isOpen) return null;
 
