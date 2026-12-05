@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Neo-Brutalist Hard Borders & Offset Shadows */
+.nb-card {
+  border: 2.5px solid #111111;
+  box-shadow: 4px 4px 0px #111111;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.nb-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0px #111111;
+}
+
+.nb-btn {
+  border: 2px solid #111111;
+  box-shadow: 3px 3px 0px #111111;
+  transition: all 0.1s ease;
+}
+
+.nb-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #111111;
+}
+
+.nb-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+/* Light / Pastel Background Math Notebook Grid (White Lines) */
+.grid-light {
+  background-size: 28px 28px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.85) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 1.5px, transparent 1.5px);
+}
+
+/* Dark Blueprint Precision Grid (Subtle White Major/Minor Lines) */
+.grid-dark {
+  background-size: 112px 112px, 112px 112px, 28px 28px, 28px 28px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.18) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.18) 1.5px, transparent 1.5px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+}
